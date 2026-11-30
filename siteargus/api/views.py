@@ -94,7 +94,6 @@ def receber_dados(request):
         status=status.HTTP_400_BAD_REQUEST
     )
 
-
 @api_view(['GET'])
 def consultar_dashboard(request):
 
@@ -110,14 +109,26 @@ def consultar_dashboard(request):
 
     registros = Registro.objects.filter(
         dispositivo__usuario_id=usuario_id
-    ).order_by('-data_hora')
+    )
 
-    ultima_leitura = registros.first()
+    ultima_leitura = registros.order_by(
+        '-data_hora', '-id'
+    ).first()
 
-    historico_gas = registros.order_by('data_hora').values(
-        'data_hora',
-        'gas_percentual'
-    )[:20]
+    # Busca as 10 leituras automáticas mais recentes.
+    historico_gas = list(
+        registros.filter(
+            salvo=False
+        ).order_by(
+            '-data_hora', '-id'
+        ).values(
+            'data_hora',
+            'gas_percentual'
+        )[:10]
+    )
+
+    # Inverte para apresentar da mais antiga à mais recente.
+    historico_gas.reverse()
 
     return Response({
         'total_dispositivos': dispositivos.count(),

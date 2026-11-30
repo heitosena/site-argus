@@ -196,7 +196,8 @@ def excluir_sensor(request, dispositivo_id):
     return redirect('lista_sensores')
 
 
-# Exibe as leituras dos dispositivos
+
+# Exibe as últimas 10 leituras automáticas dos dispositivos
 def lista_leituras(request):
 
     usuario_id = request.session.get("usuario_id")
@@ -205,10 +206,13 @@ def lista_leituras(request):
         return redirect('login')
 
     registros = Registro.objects.filter(
-        dispositivo__usuario_id=usuario_id
+        dispositivo__usuario_id=usuario_id,
+        salvo=False
     ).select_related(
         'dispositivo'
-    ).order_by('-data_hora')
+    ).order_by(
+        '-data_hora', '-id'
+    )[:10]
 
     ultima_leitura = registros.first()
 

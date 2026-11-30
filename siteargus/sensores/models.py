@@ -101,24 +101,25 @@ class Localizacao(models.Model):
         return self.descricao
 
 
+
 class Registro(models.Model):
 
     # Data e hora em que o registro foi recebido
     data_hora = models.DateTimeField(auto_now_add=True)
 
-    # Temperatura do ambiente em graus Celsius
+    # Temperatura do ambiente
     temperatura = models.DecimalField(
         max_digits=5,
         decimal_places=1
     )
 
-    # Umidade do ambiente em porcentagem
+    # Umidade do ambiente
     umidade = models.DecimalField(
         max_digits=5,
         decimal_places=1
     )
 
-    # Porcentagem de gás detectada pelo ESP32
+    # Porcentagem de gás detectada
     gas_percentual = models.PositiveIntegerField(
         default=0,
         validators=[
@@ -141,19 +142,22 @@ class Registro(models.Model):
     # Indica se foi detectado vazamento
     vazamento = models.BooleanField()
 
-    # Indica se o usuário decidiu salvar este registro
+    # Indica se o usuário salvou o registro
     salvo = models.BooleanField(default=False)
 
-    # Dispositivo responsável por enviar este registro
+    # Dispositivo responsável pelo registro
     dispositivo = models.ForeignKey(
         Dispositivo,
         on_delete=models.CASCADE,
         related_name='registros'
     )
 
+    class Meta:
+        db_table = 'registros'
+
     def save(self, *args, **kwargs):
 
-        # Um vazamento detectado tem prioridade.
+        # Um vazamento detectado tem prioridade
         if self.vazamento or self.gas_percentual > 45:
             self.nivel_gas = 'Perigo'
             self.vazamento = True
@@ -168,12 +172,27 @@ class Registro(models.Model):
 
         super().save(*args, **kwargs)
 
-    class Meta:
-        db_table = 'registros'
+        # Mantém somente as 10 leituras automáticas
+        # mais recentes de cada dispositivo.
+        ultimos_ids = list(
+            Registro.objects.filter(
+                dispositivo=self.dispositivo,
+                salvo=False
+            )
+            .order_by('-data_hora', '-id')
+            .values_list('id', flat=True)[:10]
+        )
+
+        Registro.objects.filter(
+            dispositivo=self.dispositivo,
+            salvo=False
+        ).exclude(
+            id__in=ultimos_ids
+        ).delete()
 
     def __str__(self):
         return f"{self.dispositivo.nome} - {self.data_hora}"
-
+    
 
 class LeituraSalva(models.Model):
 
