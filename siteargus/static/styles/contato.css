@@ -40,7 +40,7 @@
 body {
     background: var(--contato-fundo);
     color: var(--contato-texto);
-    font-family: 'Segoe UI', Arial, sans-serif;
+    font-family: Arial, Helvetica, sans-serif;
     transition: background-color 0.25s ease, color 0.25s ease;
 }
 
