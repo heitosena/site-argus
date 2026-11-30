@@ -44,7 +44,6 @@ body {
     font-family: Arial, Helvetica, sans-serif;
     background-color: var(--home-fundo);
     color: var(--home-texto);
-    line-height: 1.6;
 }
 
 a {
